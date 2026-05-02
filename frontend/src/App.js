@@ -1,53 +1,105 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import { BrowserRouter, Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
+import { Toaster } from '@/components/ui/sonner';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { ThemeProvider } from '@/contexts/ThemeContext';
+import AppShell from '@/components/layout/AppShell';
+import AuthCallback from '@/pages/AuthCallback';
+import LoginPage from '@/pages/LoginPage';
+import RegisterPage from '@/pages/RegisterPage';
+import DashboardPage from '@/pages/DashboardPage';
+import CampaignDetailPage from '@/pages/CampaignDetailPage';
+import SessionWorkspacePage from '@/pages/SessionWorkspacePage';
+import EncounterPage from '@/pages/EncounterPage';
+import CharacterSheetPage from '@/pages/CharacterSheetPage';
+import NewCharacterPage from '@/pages/NewCharacterPage';
+import SpellLibraryPage from '@/pages/SpellLibraryPage';
+import MonsterBrowserPage from '@/pages/MonsterBrowserPage';
+import NPCGeneratorPage from '@/pages/NPCGeneratorPage';
+import JoinPage from '@/pages/JoinPage';
+import NewCampaignPage from '@/pages/NewCampaignPage';
+import '@/App.css';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const ProtectedRoute = () => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        </div>
+      </div>
+    );
+  }
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+  return <Outlet />;
+};
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+const AppRouter = () => {
+  const location = useLocation();
+  // Detect OAuth callback via URL hash (synchronous, before route matching)
+  if (location.hash?.includes('session_id=')) {
+    return <AuthCallback />;
+  }
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/campaigns/new" element={<NewCampaignPage />} />
+          <Route path="/join" element={<JoinPage />} />
+          <Route path="/campaigns/:campaignId" element={<CampaignDetailPage />} />
+          <Route
+            path="/campaigns/:campaignId/sessions/:sessionId"
+            element={<SessionWorkspacePage />}
+          />
+          <Route
+            path="/campaigns/:campaignId/sessions/:sessionId/encounters/:encounterId"
+            element={<EncounterPage />}
+          />
+          <Route
+            path="/campaigns/:campaignId/characters/new"
+            element={<NewCharacterPage />}
+          />
+          <Route path="/characters/:characterId" element={<CharacterSheetPage />} />
+          <Route path="/campaigns/:campaignId/monsters" element={<MonsterBrowserPage />} />
+          <Route path="/campaigns/:campaignId/npcs/new" element={<NPCGeneratorPage />} />
+          <Route path="/spells" element={<SpellLibraryPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 };
 
 function App() {
   return (
-    <div className="App">
+    <ThemeProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AuthProvider>
+          <div className="App relative">
+            <AppRouter />
+            <Toaster
+              position="top-right"
+              richColors
+              closeButton
+              toastOptions={{
+                classNames: {
+                  toast: 'border bg-card text-card-foreground',
+                },
+              }}
+            />
+          </div>
+        </AuthProvider>
       </BrowserRouter>
-    </div>
+    </ThemeProvider>
   );
 }
 

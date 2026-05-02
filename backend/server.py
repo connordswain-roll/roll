@@ -1,89 +1,71 @@
-from fastapi import FastAPI, APIRouter
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
+"""D&D 5e Session Companion - main FastAPI app."""
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, APIRouter
+from starlette.middleware.cors import CORSMiddleware
+
+from config import settings
+from db import client, init_indexes
+from routers.auth_router import router as auth_router
+from routers.campaigns_router import router as campaigns_router
+from routers.characters_router import router as characters_router
+from routers.combat_router import router as combat_router
+from routers.loot_router import router as loot_router
+from routers.npcs_router import router as npcs_router
+from routers.srd_router import router as srd_router
+from routers.ws_router import router as ws_router
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
+logger = logging.getLogger(__name__)
 
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
-
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_indexes()
+    # Run seed if collections are empty
+    try:
+        from seed import seed_all
+        await seed_all()
+    except Exception as e:
+        logger.error(f"Seed failed: {e}")
+    yield
+    client.close()
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+app = FastAPI(title='D&D 5e Session Companion', lifespan=lifespan)
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
-
+# CORS
+cors_origins = settings.CORS_ORIGINS.split(',') if settings.CORS_ORIGINS != '*' else ['*']
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=cors_origins,
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
+# Health
+api_health = APIRouter(prefix='/api')
 
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+
+@api_health.get('/')
+async def root():
+    return {'service': 'dnd-companion', 'status': 'ok'}
+
+
+@api_health.get('/health')
+async def health():
+    return {'status': 'ok'}
+
+
+app.include_router(api_health)
+app.include_router(auth_router)
+app.include_router(campaigns_router)
+app.include_router(characters_router)
+app.include_router(srd_router)
+app.include_router(npcs_router)
+app.include_router(combat_router)
+app.include_router(loot_router)
+app.include_router(ws_router)
