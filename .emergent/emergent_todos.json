@@ -1,0 +1,66 @@
+[
+  {
+    "content": "Phase 1 POC: Get integration playbooks (Emergent Google OAuth)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1 POC: Set up OpenAI key in backend .env",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1 POC: Create combined POC test script (OpenAI NPC gen + WebSocket sync)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1 POC: Run POC and verify all 5 cores work",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2: Get design guidelines from design_agent",
+    "status": "in_progress"
+  },
+  {
+    "content": "Phase 2: Backend foundation - models, auth (email + Google), JWT, RBAC, WebSocket manager",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: SRD seed data (monsters + spells)",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Backend - Campaigns, Sessions, Members CRUD with invite codes",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Backend - Characters CRUD + Spell lookup + Prepared spells + Loot + Inventory",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Backend - NPC Generator (OpenAI) + Encounters + Combatants + Initiative",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Frontend - Auth pages, Dashboard, Campaign/Session pages",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Frontend - Character sheet + Spell lookup + Monster browser + NPC generator",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Frontend - Initiative Tracker (most complex) + Loot panel + Real-time WebSocket integration",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: All user stories covered in Development",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: End to End Testing using testing_agent_v3",
+    "status": "pending"
+  },
+  {
+    "content": "Phase 2: Fix all bugs reported by testing agent",
+    "status": "pending"
+  }
+]
