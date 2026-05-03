@@ -494,7 +494,7 @@ export default function EncounterPage() {
                       {c.is_legendary && <Crown className="w-3.5 h-3.5 text-accent" />}
                     </div>
                     <p className="text-xs text-muted-foreground font-mono">
-                      AC {c.ac}{c.dex_tiebreaker !== 0 && ` \u2022 Dex tb ${c.dex_tiebreaker}`}
+                      AC {c.ac}{c.dex_tiebreaker !== 0 && ` • Dex tb ${c.dex_tiebreaker}`}
                     </p>
                   </div>
                 </div>
@@ -506,7 +506,7 @@ export default function EncounterPage() {
                       {canEditAny && (
                         <Input
                           type="number"
-                          placeholder="\u00b1"
+                          placeholder="+/-"
                           value={hpInput[c.id] ?? ''}
                           onChange={(e) => setHpInput((p) => ({ ...p, [c.id]: e.target.value }))}
                           onKeyDown={(e) => {
@@ -711,7 +711,7 @@ export default function EncounterPage() {
       <Dialog open={!!deathSaveOpen} onOpenChange={(o) => !o && setDeathSaveOpen(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Death save \u2014 {deathSaveOpen?.name}</DialogTitle>
+            <DialogTitle>Death save — {deathSaveOpen?.name}</DialogTitle>
             <DialogDescription>Enter your d20 roll. 10+ succeeds, 1 = 2 failures, 20 = regain 1 HP.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-5 gap-2">
